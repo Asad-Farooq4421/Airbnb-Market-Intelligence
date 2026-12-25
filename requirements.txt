@@ -1,3 +1,3 @@
-streamlit>=1.50
-pandas>=2.0
-plotly>=5.24
+# Only needed to rebuild web/listings.json from the CSV, and to run the tests
+pandas>=2.2
+pytest>=8.0

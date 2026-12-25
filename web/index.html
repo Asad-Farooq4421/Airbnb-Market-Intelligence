@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Albany Airbnb prices</title>
+  <meta name="description" content="Compare a nightly price with real Airbnb listings in the 15 wards of Albany, New York.">
+  <meta name="theme-color" content="#e6e4da">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="listings.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap">
+    <a class="name" href="#check">Albany Airbnb prices</a>
+    <nav aria-label="On this page">
+      <a href="#wards">Wards</a>
+      <a href="#listings">Listings</a>
+      <a href="#limits">Limits</a>
+    </nav>
+  </header>
+
+  <main>
+    <p id="problem" class="wrap problem" role="alert" hidden></p>
+    <noscript><p class="wrap problem">This page needs JavaScript to compare prices.</p></noscript>
+
+    <section id="check">
+      <div class="wrap opening">
+        <div>
+          <h1>Is my price fair?</h1>
+          <p>Compare it with <span id="total">real</span> Airbnb listings in Albany, New York.</p>
+        </div>
+        <div aria-live="polite">
+          <p id="answer" class="answer"></p>
+          <p id="answer-more"></p>
+        </div>
+      </div>
+
+      <div class="wrap"><div id="price-strip" class="strip"></div></div>
+
+      <!-- The slider sits on the line under the dots, so it doubles as their price scale -->
+      <form class="shore" id="mine">
+        <div class="wrap">
+          <input type="range" id="slide" min="0" max="240" step="1" aria-label="Your nightly price, in US dollars">
+          <div class="scale" id="scale" aria-hidden="true"></div>
+          <div class="controls">
+            <label class="field">Your ward <select id="my-ward"></select></label>
+            <fieldset>
+              <legend>Room type</legend>
+              <div class="choices" id="my-room"></div>
+            </fieldset>
+            <label class="field">Your price per night
+              <span class="money"><input type="number" id="my-price" min="1" step="1" inputmode="numeric"></span>
+            </label>
+            <label class="tick"><input type="checkbox" class="leave-out"> <span class="leave-out-text"></span></label>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <div class="wrap compare">
+      <section id="wards">
+        <div class="heading">
+          <h2>Wards compared</h2>
+          <label class="field inline">Sort by
+            <select id="ward-sort">
+              <option value="high">Highest price</option>
+              <option value="low">Lowest price</option>
+              <option value="count">Most listings</option>
+              <option value="number">Ward number</option>
+            </select>
+          </label>
+        </div>
+        <p id="ward-summary"></p>
+        <p class="note">Each thin line is one listing, from $0 on the left to $240 on the right. The thick line is the median: half cost less, half cost more. Choose a ward to filter the room types and listings.</p>
+        <ul id="ward-list" class="ward-list"></ul>
+      </section>
+
+      <section id="rooms">
+        <h2>Price by room type</h2>
+        <p class="scope"><span class="scope-text"></span> <button type="button" class="button small show-all" hidden>Show all wards</button></p>
+        <div id="room-strips"></div>
+        <p class="note">Each dot is one listing. The shaded part holds the middle half of prices.</p>
+      </section>
+    </div>
+
+    <section id="listings" class="wrap">
+      <h2>Find a listing</h2>
+      <form id="finder" class="finder">
+        <label class="field search">Title contains <input type="search" id="find-title" autocomplete="off"></label>
+        <label class="field">Ward <select id="find-ward"></select></label>
+        <label class="field">Room type <select id="find-room"></select></label>
+        <label class="field price">Price from <span class="money"><input type="number" id="find-from" min="0" step="1" inputmode="numeric"></span></label>
+        <label class="field price">Price to <span class="money"><input type="number" id="find-to" min="0" step="1" inputmode="numeric"></span></label>
+        <label class="field">Sort by
+          <select id="find-sort">
+            <option value="cheap">Lowest price</option>
+            <option value="dear">Highest price</option>
+            <option value="reviews">Most reviews</option>
+            <option value="newest">Newest review</option>
+            <option value="title">Title, A to Z</option>
+          </select>
+        </label>
+      </form>
+      <div class="heading">
+        <p id="found" role="status"></p>
+        <div class="buttons">
+          <button type="button" class="button" id="clear" hidden>Clear filters</button>
+          <button type="button" class="button strong" id="download">Download CSV</button>
+        </div>
+      </div>
+      <table id="table">
+        <thead>
+          <tr>
+            <th scope="col">Listing</th><th scope="col">Ward</th><th scope="col">Room type</th>
+            <th scope="col" class="n">Price</th><th scope="col" class="n">Minimum nights</th>
+            <th scope="col" class="n">Reviews</th><th scope="col">Last review</th>
+            <th scope="col" class="n">Days not available</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <button type="button" class="button" id="more" hidden>Show more</button>
+    </section>
+
+    <section id="limits" class="limits">
+      <div class="wrap">
+        <h2>What this data can't tell you</h2>
+        <dl>
+          <div>
+            <dt>What you should charge</dt>
+            <dd>Similar here only means the same ward and room type. The file has no bedroom count, size or quality, and it shows prices asked, not prices paid.</dd>
+          </div>
+          <div>
+            <dt>Which prices are real</dt>
+            <dd><span id="filled-note"></span>
+              <label class="tick"><input type="checkbox" class="leave-out"> <span class="leave-out-text"></span></label></dd>
+          </div>
+          <div>
+            <dt>How often a place is booked</dt>
+            <dd>The calendar shows days that cannot be booked in the next 365. It does not say if a guest booked the day or the host blocked it, so days not available is not occupancy.</dd>
+          </div>
+          <div>
+            <dt>What is typical in a small ward</dt>
+            <dd id="small-note"></dd>
+          </div>
+          <div>
+            <dt>What prices are today</dt>
+            <dd id="date-note"></dd>
+          </div>
+          <div>
+            <dt>What was removed earlier</dt>
+            <dd id="clean-note"></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

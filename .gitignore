@@ -20,5 +20,5 @@ Thumbs.db
 *.swp
 *.swo
 
-# Streamlit keys, never commit these
-.streamlit/secrets.toml
+# Tests
+.pytest_cache/
